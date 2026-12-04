@@ -56,8 +56,8 @@ requests as an engine ECU.
 | Test | Result | Report |
 | --- | --- | --- |
 | I2: bitrate detection, 250 and 500 kbit/s, 10 runs each | 20 of 20 correct, no frame recorded before detection, no frame sent by the recording port | [tests/I2-bitrate.md](tests/I2-bitrate.md) |
-| Operating modes: logger on one and two buses, generator on two buses, bench | bench run in progress | report to follow |
-| Replay of a recording onto bus B, recorded again on bus A and compared | bench run in progress | report to follow |
+| Operating modes: logger on one and two buses, generator on two buses, bench | every mode switched through the API, ports up one after another, generators running (bus B ~200 frames/s, error-active); recording and requests not checked: the loop cable was not in place (bus A without a partner) | [tests/modes.md](tests/modes.md) |
+| Replay of a recording onto bus B, captured on bus B and compared | 2552 of 2552 frames, same identifiers and data in order, 0 failed; duration 12.935 / 12.939 s; gap deviation median 0.65 ms, p95 1.4 ms, max 6.8 ms | [tests/replay.md](tests/replay.md) |
 | Generator driving an external CAN device (ESP32-S3 bus adapter of another project) | 197–199 frames/s received, 0 errors, requests answered | [tests/external-adapter.md](tests/external-adapter.md) |
 | Requests: engine hours, VIN (RTS/CTS, 3 packets), distance | answered and decoded | app self-test, bench |
 | Long recording at about 200 frames/s | no frames lost by the writer | app dashboard on the bench (observed, not a formal test) |
