@@ -1,0 +1,55 @@
+---
+# The same local CI (ci/run.sh) on a GitHub runner, without the Raspberry Pi gate.
+# Exit code 3 of ci/run.sh means "every gate passed, the Pi gate was not run": a pass here.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build g++ pkg-config clang-format clang-tidy cppcheck shellcheck yamllint python3-yaml \
+            libyaml-cpp-dev libzstd-dev libsocketcan-dev \
+            "linux-modules-extra-$(uname -r)"
+          sudo modprobe vcan
+
+      - name: Java for the Android build
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Flutter SDK (version from ci/ci.yaml)
+        run: |
+          version="$(python3 tools/cfg.py ci/ci.yaml flutter.version)"
+          git clone --depth 1 --branch "$version" https://github.com/flutter/flutter.git ~/flutter-canlog
+          ~/flutter-canlog/bin/flutter --version
+
+      - name: CI without the Pi
+        run: |
+          rc=0
+          ci/run.sh --no-pi || rc=$?
+          cat build/ci/report.txt
+          [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]
+
+      - name: Gate logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-logs
+          path: build/ci/*.log
+          if-no-files-found: ignore

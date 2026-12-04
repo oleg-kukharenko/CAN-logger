@@ -1,0 +1,61 @@
+# Deployment to the Pi (deploy/install.sh) and Pi access for CI. All keys are required.
+# Local values (the address of your Pi, extra scenarios) go into deploy/deploy.local.yaml,
+# which is not committed: it may set any key of this file, and only those (tools/cfg.py).
+---
+pi:
+  host: canlog.local          # the Pi's address or name; set yours in deploy.local.yaml
+  user: pi
+  ssh_key: ~/.ssh/id_ed25519
+  connect_timeout_s: 10
+  # One build on the Pi at a time (CI and install): two do not fit in 426 MB of RAM.
+  build_lock: /data/canlog/.build.lock
+
+# Layout on the Pi: programs apart from settings and data.
+layout:
+  data_dir: /data/canlog               # working directory of the logger service
+  bin_dir: /data/canlog/bin            # programs
+  etc_dir: /data/canlog/etc            # settings (copies of config/*.yaml) and secrets
+  emulator_dir: /data/canlog/emulator  # generator FIFOs and output (canlog.yaml, generators.run_dir)
+  units_dir: /data/canlog/deploy/systemd  # generated unit files before installation
+
+build:
+  src_dir: /data/canlog/build/src      # copy of the sources
+  dir: /data/canlog/build/out          # build for installation (apart from the CI build)
+  jobs: 1                              # the Pi has 426 MB of RAM: one compiler takes up to 354 MB (measured)
+
+# What is installed: programs relative to the build directory, settings relative to the repository root.
+install:
+  programs: [emulator/bus-gen, emulator/ecu-sim, logger/canlog-recorder]
+  configs: [config/canlog.yaml, config/j1939.yaml]
+  # Generator scenarios, installed into generators.scenario_dir of canlog.yaml as NAME.yaml.
+  scenarios: [config/emulator.yaml]
+  token_bytes: 18                      # random bytes in the API token (24 base64url characters)
+
+# File capabilities: granted with --system after every install, since replacing the file
+# drops them. The logger needs to bring CAN ports up (CAP_NET_ADMIN) and to set the clock
+# from the phone (CAP_SYS_TIME).
+capabilities:
+  setcap: /usr/sbin/setcap
+  getcap: /usr/sbin/getcap
+  program: canlog-recorder
+  caps: cap_net_admin,cap_sys_time+ep
+
+# systemd unit of the logger. The logger itself brings the CAN ports up and starts the
+# generators of its mode.
+systemd:
+  system_dir: /etc/systemd/system
+  # true: the Pi runs several projects and switches between them with profile targets
+  # (proj-*.target, marker files in /run/proj); the unit belongs to both logger profiles.
+  # false: a Pi of its own; the unit starts at boot (multi-user.target).
+  profiles: true
+  proj: /usr/local/bin/proj            # profile switcher (profiles: true)
+  proj_state: /etc/proj/active         # the profile it last selected
+  bench_target: proj-canlog-bench.target
+  field_target: proj-canlog-field.target
+  project_marker: /run/proj/canlog     # present while either logger profile is active
+  enable: [canlog-recorder.service]    # units enabled with --system
+  # Units of earlier versions, removed with --system: the generators ran as units of their own.
+  obsolete: [canlog-emu-bus-gen.service, canlog-emu-ecu-sim.service, canlog-emu-can-up@.service,
+             canlog-emu-can-up@moda.service.d]
+  stop_timeout_s: 30                   # the logger ends its session and its generators within this
+  restart_delay_s: 2

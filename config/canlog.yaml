@@ -1,0 +1,142 @@
+# CAN logger settings. All keys are required; an unknown key is an error.
+# Check a file: canlog-recorder --config FILE --check-config
+---
+can:                         # reception on every recording port (device.modes[].record)
+  bitrates: [250000, 500000] # bit/s, tried in this order; each recording port finds its own
+  detect_window_ms: 1000     # how long to wait for valid frames at one bitrate
+  detect_frames: 10          # this many valid frames in a row: bitrate found
+  # A valid frame is only a plausible J1939 frame: 29-bit, not RTR, EDP = 0, 8 bytes (PGN 59904 request: 3);
+  # any other data frame counts as a bus error. At a wrong bitrate the MCP2515 driver in listen-only mode
+  # delivers corrupted frames without error frames (bench test I2: 5 plausible of 3008; at the right one 590 of 590).
+  detect_j1939_only: true
+  silent_timeout_ms: 3000    # no frames for longer: the bus is silent
+  tick_ms: 10                # timeout check step
+  receive_buffer_kb: 2048    # socket receive buffer: ~4400 frames, about 1 s of a full 500 kbit/s bus
+  port_check_ms: 500         # recording port check: up and listen-only; otherwise bring it up again
+
+storage:
+  log_dir: /data/canlog/logs
+  state_dir: /data/canlog/state
+  raw_extension: dump        # raw recording files: NAME.dump, compressed: NAME.dump.zst
+  rotate_size_mb: 100        # new file when this size is reached
+  rotate_period_s: 3600      # or after this time
+  sync_period_ms: 1000       # fdatasync of the open file
+  queue_frames: 20000        # frames that may wait for the disk; beyond that they are lost (noted in the log)
+  zstd_level: 3              # compression of closed files
+  min_free_mb: 500           # below this the oldest compressed files are removed
+  space_check_period_s: 60   # how often to check free space (and right after every rotation)
+
+requests:
+  source_address: 0xF9       # logger address on the bus
+  default_destination: 0x00  # engine; 0xFF is broadcast
+  min_interval_ms: 2000      # at most one request per 2 s
+  send_timeout_ms: 100       # longest a frame waits for room in the controller
+  confirm_timeout_ms: 100    # own frames must reach the bus within this time; the port is brought down anyway
+  history: 32                # outcomes kept for GET /request/{id}
+  kinds:                     # the PGNs of a kind are tried in order until one answers
+    - name: hours
+      pgns:
+        - {pgn: 65253, decode: number, offset: 0, bytes: 4, scale: 0.05, unit: h}    # HOURS, SPN 247
+    - name: vin
+      pgns:
+        - {pgn: 65260, decode: text, delimiter: "*"}                                 # VI, SPN 237
+    - name: distance
+      pgns:
+        - {pgn: 65217, decode: number, offset: 0, bytes: 4, scale: 0.005, unit: km}  # VDHR, SPN 917
+        - {pgn: 65248, decode: number, offset: 4, bytes: 4, scale: 0.125, unit: km}  # VD, SPN 245
+
+time:                        # the Pi's clock and the phone's
+  set_threshold_ms: 2000     # Pi clock not synchronized and off from the phone by more: set it from the phone
+  earliest_ms: 1735689600000 # 2025-01-01: phone time earlier than this is not accepted
+  ntp_synchronized_file: /run/systemd/timesync/synchronized  # present: clock synchronized by NTP (systemd-timesyncd)
+  rtc_hctosys_file: /sys/class/rtc/rtc0/hctosys              # "1": clock set from the RTC at boot
+
+stream:                      # live frame stream (GET /frames) and bus statistics
+  buffer_frames: 4000        # last frames kept in memory for the stream (~20 s at 200 frames/s)
+  max_page_frames: 200       # frames in one response
+  j1939_database: /data/canlog/etc/j1939.yaml  # J1939 database (config/j1939.yaml): its PGNs count as recognized
+
+device:
+  # What the ports do. A mode gives each port at most one role:
+  #   record      listen-only recording; one receiver and one bitrate detection per port,
+  #               frames of all of them go into the same file in time order
+  #   requests    J1939 requests (at most one port), up only for a request, on the bitrate
+  #               found on its `record` port
+  #   generators  bus-gen + ecu-sim playing bus `bus` of the scenario file (generators.scenario)
+  #   replay      plays a recording of this logger onto the bus (POST /replay; bench only)
+  #   ack         up in normal mode only to acknowledge frames (a bus needs a second active node)
+  # The logger brings every port of the mode up itself, one after another (two MCP2515s on one
+  # SPI bus brought up at once froze the Pi), and takes them down when the mode ends.
+  # Generators and replay are bench tools: never on a vehicle bus.
+  mode: bench                # at boot; POST /mode switches until the next start of the logger
+  modes:
+    - name: logger-1         # bus A: record, requests
+      record: [hat0]
+      requests: [{port: modb, record: hat0}]
+      generators: []
+      replay: []
+      ack: []
+    - name: logger-2         # buses A and B: record both, requests on A
+      record: [hat0, hat1]
+      requests: [{port: modb, record: hat0}]
+      generators: []
+      replay: []
+      ack: []
+    - name: generator-2      # generators on both buses, nothing recorded
+      record: []
+      requests: []
+      generators:
+        - {bus: A, bus_gen: hat0, ecu_sim: modb, bitrate: 250000}
+        - {bus: B, bus_gen: hat1, ecu_sim: moda, bitrate: 250000}
+      replay: []
+      ack: []
+    - name: bench            # generator on bus B, logger on bus A (the bench joins them by a cable)
+      record: [hat0]
+      requests: [{port: modb, record: hat0}]
+      generators:
+        - {bus: B, bus_gen: hat1, ecu_sim: moda, bitrate: 250000}
+      replay: []
+      ack: []
+    - name: replay           # a recording played onto bus B, logger on bus A
+      record: [hat0]
+      requests: [{port: modb, record: hat0}]
+      generators: []
+      replay: [{port: hat1, bitrate: 250000}]
+      ack: [{port: moda, bitrate: 250000}]
+    - name: replay-2         # a recording played onto both buses, nothing recorded
+      record: []
+      requests: []
+      generators: []
+      replay: [{port: hat0, bitrate: 250000}, {port: hat1, bitrate: 250000}]
+      ack: [{port: modb, bitrate: 250000}, {port: moda, bitrate: 250000}]
+  restart_ms: 100            # transmitting ports: the controller recovers from bus-off after this
+  tx_queue_len: 100          # transmitting ports: frames the kernel queues for the controller
+
+generators:                  # bench generators, started and watched by the logger
+  bus_gen: /data/canlog/bin/bus-gen
+  ecu_sim: /data/canlog/bin/ecu-sim
+  scenario_dir: /data/canlog/etc/scenarios  # NAME.yaml, the format of config/emulator.yaml
+  scenario: emulator         # at boot; POST /mode may name another file of the directory
+  run_dir: /data/canlog/emulator  # FIFOs BUS-bus-gen.ctl, BUS-ecu-sim.ctl and the programs' output (.log)
+  restart_delay_ms: 2000     # a program that ended is started again after this
+  stop_timeout_ms: 2000      # SIGTERM, then SIGKILL
+  max_command_bytes: 64      # POST /emulator
+
+replay:                      # POST /replay: a recording of this logger played onto the replay ports
+  min_speed: 0.1             # speed factor limits (2 = twice as fast)
+  max_speed: 10
+  send_timeout_ms: 100       # a frame waits this long for room in the controller; then counted as failed
+  # Started at boot when the boot mode has replay ports, e.g.
+  # [{file: NAME, loop: true, speed: 1, map: [{from: hat0, to: hat1}]}]
+  at_boot: []
+
+http:
+  bind: 0.0.0.0
+  port: 8080
+  token_file: /data/canlog/etc/token  # one line; the repository holds only an example (deploy/)
+  threads: 4                 # requests served at once (a download takes one)
+  read_timeout_ms: 5000
+  write_timeout_ms: 10000    # slow Wi-Fi during downloads
+  max_body_bytes: 4096       # request bodies are short JSON
+  retry_ms: 5000             # port busy: retry after
+  status_events: 20          # last logger events in the status

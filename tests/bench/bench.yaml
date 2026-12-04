@@ -1,0 +1,21 @@
+# Bench tests: settings of the tests/bench/*.sh scripts.
+# Ports, bitrates and paths come from config/*.yaml and deploy/deploy.yaml; this file
+# holds only what belongs to the tests themselves.
+---
+logger:
+  api: http://127.0.0.1:8080             # from the Pi itself (the token never leaves it)
+  switch_timeout_s: 30                   # a mode switch must be done within this
+
+modes:                      # tests/bench/modes.sh
+  run: [logger-1, logger-2, generator-2, bench]  # in this order
+  settle_s: 8               # after a switch: bitrates found, rates measured
+  request: hours            # asked in every mode that has a request port
+  final: bench              # the mode left at the end
+
+replay:                     # tests/bench/replay.sh
+  mode: replay              # the mode the recording is played in
+  # A port of that mode on the replayed bus (its acknowledging port): candump reads it,
+  # which changes nothing on the port.
+  capture_port: moda
+  speed: 1
+  tail_s: 3                 # captured after the replay ended

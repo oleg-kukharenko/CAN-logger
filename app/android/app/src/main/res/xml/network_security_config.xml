@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The application talks only to the CAN logger, over plain HTTP in the
+     logger's own Wi-Fi network or the bench LAN. Android 9+
+     forbids cleartext by default. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

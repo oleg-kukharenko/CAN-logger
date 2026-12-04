@@ -1,0 +1,13 @@
+---
+# The layer that talks to the kernel (sockets, netlink, files): the rules of
+# the project minus the checks that C interfaces cannot satisfy — structures
+# with unions (can_frame), variadic calls (open, ioctl), sockaddr casts and
+# control-message macros.
+InheritParentConfig: true
+Checks: >
+  -cppcoreguidelines-pro-type-union-access,
+  -cppcoreguidelines-pro-type-vararg,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -cppcoreguidelines-pro-type-cstyle-cast,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay

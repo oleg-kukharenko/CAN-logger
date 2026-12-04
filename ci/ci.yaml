@@ -1,0 +1,59 @@
+# Local CI settings (ci/run.sh). All keys are required.
+---
+build:
+  dir: build                 # build directory on the host, relative to the repository root
+  jobs: 0                    # parallel build jobs; 0 means one per core
+
+flutter:
+  # A Flutter SDK of this project's own, pinned to the version below.
+  # Install: git clone --branch 3.50.1 https://github.com/flutter/flutter.git ~/flutter-canlog
+  bin_dir: ~/flutter-canlog/bin  # where flutter and dart are
+  version: 3.50.1            # gate 70-app checks that the SDK is exactly this version
+
+pi:
+  # Access to the Pi: deploy/deploy.yaml, section pi.
+  src_dir: /data/canlog/ci/src      # copy of the sources for the CI build
+  build_dir: /data/canlog/ci/build  # CI build; the deployed logger is not touched
+  jobs: 1                    # the Pi has 426 MB of RAM; with 2 jobs it dropped off the network three times
+
+test:
+  # Virtual CAN bus for the integration tests; the gate creates it if missing.
+  can_interface: vcanlog0
+  # The second one: the logger's request port (recording and requests use different ports).
+  request_interface: vcanlog1
+  # Two more: the second recording bus (logger-2) and the ports of a generator the logger starts.
+  extra_interfaces: [vcanlog2, vcanlog3]
+  # A vxcan pair: what is sent on the first arrives on the second (replay, recorded on the peer).
+  replay_pair: [vxcanlog0, vxcanlog1]
+
+sources:
+  # Own C++ code (*.cpp, *.hpp in these directories): formatting and clang-tidy.
+  cpp: [logger, libs/config, emulator, tests]
+  # Shell scripts: shellcheck.
+  shell: [ci, tools, deploy, .githooks]
+  # Code copied as is: build and tests only.
+  as_is: [libs/cancore, libs/j1939req, third_party]
+
+hardcode:
+  # Program directories where tunable values are not allowed: they belong in YAML.
+  # Git paths and path patterns; tests and documents are not included.
+  paths:
+    - logger/src
+    - libs/config/src
+    - libs/config/include
+    - app/lib
+    - emulator/*.c
+    - emulator/*.h
+    - emulator/emu_config.cpp
+  # Extended regular expressions (grep -E).
+  patterns:
+    - '\bhat[01]\b'
+    - '\bmod[ab]\b'
+    - '\b(can|vcan)[0-9]\b'
+    - '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}'
+    - '/data/'
+    - '/home/'
+    - 'CANLOGGER'
+    - '\b8080\b'
+    - '\b(250000|500000)\b'
+    - '0x[Ff]9\b'

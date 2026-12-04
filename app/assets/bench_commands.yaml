@@ -1,0 +1,41 @@
+# Bench emulator commands on the Service page: button -> POST /emulator
+# {"target": bus | ecu, "cmd": FIFO line}. FIFO commands: emulator/README.md.
+# bus is bus-gen (the vehicle traffic), ecu is ecu-sim (the engine ECU).
+# The file is accepted only as a whole: an unknown key or an empty list is an error.
+---
+journal: 20                  # lines of the sent-command log under the buttons
+groups:
+  - title: Engine
+    commands:
+      - {label: Stop, target: bus, cmd: engine off}
+      - {label: Start, target: bus, cmd: engine on}
+  - title: Bus
+    commands:
+      - {label: Cut, target: bus, cmd: bus cut}
+      - {label: Restore, target: bus, cmd: bus restore}
+  - title: VIN answer
+    commands:
+      - {label: Break after 2 packets, target: ecu, cmd: vin break 2}
+      - {label: Slow (500 ms), target: ecu, cmd: vin slow 500}
+      # Normal gap: answer_packet_gap_ms in config/emulator.yaml (checked by CI gate 60-config).
+      - {label: Normal pace, target: ecu, cmd: vin slow 100}
+      - {label: Abort, target: ecu, cmd: vin abort}
+  - title: DM1
+    commands:
+      - {label: 1 code, target: ecu, cmd: dm1 short}
+      - {label: 3 codes, target: ecu, cmd: dm1 long}
+      - {label: Break, target: ecu, cmd: dm1 break}
+      - {label: "Off", target: ecu, cmd: dm1 off}
+      - {label: "On", target: ecu, cmd: dm1 on}
+  - title: Engine hours
+    commands:
+      - {label: Running, target: ecu, cmd: hours run}
+      - {label: Fixed, target: ecu, cmd: hours fixed}
+  - title: ECU
+    commands:
+      - {label: Silent, target: ecu, cmd: mute}
+      - {label: Answers, target: ecu, cmd: unmute}
+  - title: Periodic messages
+    commands:
+      - {label: "On", target: ecu, cmd: std on}
+      - {label: "Off", target: ecu, cmd: std off}

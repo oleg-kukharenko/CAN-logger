@@ -1,0 +1,156 @@
+# J1939 bus emulator scenario (emulator/README.md): one bus-gen and one ecu-sim per bus.
+# All keys are required; an unknown key is an error. Both programs read and check the whole file,
+# then run the bus named on their command line (--bus). The CAN interface and the control FIFO come
+# from the command line too (--interface, --control-fifo).
+# A period of 0 ms means "not sent" wherever a comment says so; requests are answered regardless.
+#
+# The two buses share no CAN identifier: on the bench both can be one wire.
+# All values (VIN, serial numbers, codes, counters) are fictitious.
+---
+buses:
+  # Bus B: the bench traffic. The bench mode and the logger's integration tests
+  # depend on it byte for byte (tests/support/emulator_values.hpp).
+  - name: B
+    bus_gen:
+      source_address: 0x00           # source address of the vehicle traffic (engine)
+      tick_ms: 10                    # schedule step; every period is a multiple of it
+      sequence_frame_id: 0x18FF00F0  # test frame with a 32-bit counter (losses are counted from it)
+      marker_frame_id: 0x18FF01F0    # marker frame sent before every FIFO command
+      periods_ms:                    # 0 = not sent
+        eec1: 20                     # PGN 61444, engine speed
+        ccvs: 100                    # PGN 65265, wheel-based speed
+        vd: 1000                     # PGN 65248, distance
+        sequence: 10                 # test frame
+      engine:
+        rpm: 1200                    # engine speed while running
+        speed_kmh: 60
+        ramp_ms: 1000                # ramp up and down
+        odometer_km: 812436          # distance at start (a tractor unit with some mileage)
+        silence_delay_ms: 3000       # "engine off" without an argument: the bus goes silent this long after the stop
+      # Static frames sent unchanged: {name, id (29 bits), period_ms (multiple of tick_ms), data (8 bytes)}.
+      messages: []
+
+    ecu_sim:
+      address: 0x00                  # engine ECU
+      tachograph_address: 0xEE       # source of TCO1 and TD
+      engine_hours: 18734.35         # typical for a long-haul tractor unit
+      hours_step_s: 180              # "hours run": +0.05 h per this many seconds of engine run time
+      # Fictitious VIN: valid format (17 characters, no I/O/Q) and check digit (position 9);
+      # the manufacturer code 0CN starts with 0, which ISO 3780 gives to no region.
+      vin: 0CNBENCH6TB418503
+      # Gap between the packets of an answer that does not fit in one frame (VIN, CI, SOFT, DM2):
+      # BAM for a broadcast request, RTS/CTS for a directed one. The "vin slow" command changes it for the VIN only.
+      answer_packet_gap_ms: 100
+      distance_km: 812436            # answer to a distance request while there is no VD on the bus
+      # Answers on request only.
+      # Text is printable ASCII without '*': ecu-sim appends the '*' delimiter after every field.
+      component_id:                  # CI, PGN 65259: Make*Model*Serial number*Unit number*
+        make: CNLOG
+        model: BENCH-EMS 12.8
+        serial_number: ES2026120200417
+        unit_number: "0001"
+      software_id:                   # SOFT, PGN 65242: byte 1 is the number of fields, then the fields
+        - EMS 4.12.3
+        - BOOT 1.07
+      dm1:
+        period_ms: 1000              # 0 = no DM1 broadcast
+        packet_gap_ms: 50
+        lamp_status: 0x04            # amber warning lamp on
+        lamp_flash: 0xFF
+        codes:
+          - {spn: 100, fmi: 1, count: 1}
+          - {spn: 110, fmi: 0, count: 1}
+          - {spn: 190, fmi: 2, count: 1}
+      dm2:                           # PGN 65227, previously active codes (not the DM1 ones); on request only
+        lamp_status: 0x00            # lamps off: the codes are no longer active
+        lamp_flash: 0xFF
+        codes:
+          - {spn: 102, fmi: 2, count: 3}
+          - {spn: 175, fmi: 0, count: 1}
+          - {spn: 629, fmi: 12, count: 2}
+      fuel:
+        total_l: 245678              # LFC, total fuel used
+        idle_l: 6240                 # IO, fuel used at idle (~2 l/h)
+        idle_hours: 3120.5
+      periods_ms:                    # 0 = not sent
+        tco1: 50                     # PGN 65132, from the tachograph
+        td: 1000                     # PGN 65254, from the tachograph
+        lfe: 100                     # PGN 65266
+        slow: 1000                   # LFC 65257, IO 65244, VDHR 65217
+
+  # Bus A: another standard J1939 set, from other source addresses: instrument cluster 0x17
+  # (CCVS, VD, AMB, DD), engine #2 0x01 (EEC1, ET1, VEP1, and the ECU), transmission 0x03
+  # (ETC1), brakes 0x0B (EBC1). No tachograph messages.
+  - name: A
+    bus_gen:
+      source_address: 0x17           # instrument cluster
+      tick_ms: 10
+      sequence_frame_id: 0x18FF10F0
+      marker_frame_id: 0x18FF11F0
+      periods_ms:                    # 0 = not sent
+        eec1: 0                      # engine speed comes from the engine (static EEC1 below)
+        ccvs: 50
+        vd: 1000
+        sequence: 100
+      engine:
+        rpm: 1500                    # model only; EEC1 of the model is off
+        speed_kmh: 82
+        ramp_ms: 2000
+        odometer_km: 1203517
+        silence_delay_ms: 3000
+      # Static frames, values decoded in emulator/README.md. Little-endian, unused bytes 0xFF.
+      messages:
+        - {name: EEC1, id: 0x0CF00401, period_ms: 20,           # 61444: torque 20 %, 1500 rpm
+           data: [0xF1, 0x91, 0x91, 0xE0, 0x2E, 0x01, 0xFF, 0xFF]}
+        - {name: ETC1, id: 0x0CF00203, period_ms: 50,           # 61442: engaged, out 1450 / in 1500 rpm
+           data: [0xC1, 0x50, 0x2D, 0x00, 0xFF, 0xE0, 0x2E, 0xFF]}
+        - {name: EBC1, id: 0x18F0010B, period_ms: 100,          # 61441: brake pedal released, ABS inactive
+           data: [0xC0, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]}
+        - {name: ET1, id: 0x18FEEE01, period_ms: 1000,          # 65262: coolant 88, fuel 45, oil 95 C
+           data: [0x80, 0x55, 0x00, 0x2E, 0xFF, 0xFF, 0x50, 0xFF]}
+        - {name: VEP1, id: 0x18FEF701, period_ms: 1000,         # 65271: 28.2 / 27.6 / 27.4 V
+           data: [0xFF, 0xFF, 0x34, 0x02, 0x28, 0x02, 0x24, 0x02]}
+        - {name: AMB, id: 0x18FEF517, period_ms: 1000,          # 65269: 100 kPa, cab 21 C, ambient 12.5 C, inlet 15 C
+           data: [0xC8, 0xC0, 0x24, 0xB0, 0x23, 0x37, 0xFF, 0xFF]}
+        - {name: DD, id: 0x18FEFC17, period_ms: 1000,           # 65276: fuel level 62 %
+           data: [0xFF, 0x9B, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]}
+
+    ecu_sim:
+      address: 0x01                  # engine #2
+      tachograph_address: 0xEE       # unused here: TCO1 and TD are off
+      engine_hours: 9412.8
+      hours_step_s: 180
+      # Fictitious VIN of the same kind as on bus B.
+      vin: 0CNBENCA1TA120417
+      answer_packet_gap_ms: 100
+      distance_km: 1203517
+      component_id:
+        make: CNLOG
+        model: BENCH-EMS 10.6
+        serial_number: ES2026120400023
+        unit_number: "0002"
+      software_id:
+        - EMS 3.08.1
+        - BOOT 1.02
+      dm1:
+        period_ms: 1000              # one code: a single frame
+        packet_gap_ms: 50
+        lamp_status: 0x04
+        lamp_flash: 0xFF
+        codes:
+          - {spn: 1761, fmi: 18, count: 1}
+      dm2:
+        lamp_status: 0x00
+        lamp_flash: 0xFF
+        codes:
+          - {spn: 97, fmi: 3, count: 2}
+          - {spn: 3251, fmi: 0, count: 1}
+      fuel:
+        total_l: 131204
+        idle_l: 3410
+        idle_hours: 1710.25
+      periods_ms:                    # 0 = not sent
+        tco1: 0
+        td: 0
+        lfe: 100
+        slow: 1000

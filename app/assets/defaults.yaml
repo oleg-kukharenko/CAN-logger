@@ -1,0 +1,25 @@
+# Application defaults. All keys are required; an unknown key is an error.
+# What the user changes (logger address, token) is kept in the app settings
+# and only takes its initial value from here.
+---
+discovery:
+  # The logger's own Wi-Fi access point. It is the initial value of the
+  # logger address in the settings, and is tried after that address.
+  access_point_address: 192.168.50.1
+  port: 8080
+
+polling:
+  period_ms: 1000              # GET /status poll
+  request_timeout_ms: 2000     # one request to the logger
+  stream_period_ms: 500        # live stream poll, GET /frames
+
+link:
+  stale_after_ms: 3000         # no answer for longer: data shown as stale
+  lost_after_ms: 10000         # no answer for longer: link lost
+  rediscover_period_ms: 5000   # search for the logger again
+
+replay:
+  # Speeds offered in the replay dialog (2 = twice as fast); the logger
+  # checks them against its own limits.
+  speeds: [0.5, 1, 2, 4]
+  default_speed: 1

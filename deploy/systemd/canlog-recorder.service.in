@@ -1,0 +1,26 @@
+[Unit]
+Description=CAN logger: canlog-recorder (recording, requests, generators, replay, HTTP API)
+# With the Pi profiles (deploy.yaml, systemd.profiles): started by either
+# logger profile (enabled into both targets) and stopped with it; never
+# outside them, even when started by hand.
+@PROFILES@PartOf=@BENCH_TARGET@ @FIELD_TARGET@
+@PROFILES@ConditionPathExists=@PROJECT_MARKER@
+RequiresMountsFor=@BIN_DIR@ @ETC_DIR@
+
+[Service]
+User=@PI_USER@
+WorkingDirectory=@DATA_DIR@
+# CAP_NET_ADMIN and CAP_SYS_TIME come from the file capabilities of the
+# program (deploy/install.sh --system), not from the unit: the generators it
+# starts must not inherit them.
+ExecStart=@BIN_DIR@/canlog-recorder --config @ETC_DIR@/canlog.yaml
+# SIGTERM ends the session cleanly ("stop" marker, data on the disk) and
+# stops the generators; the rest of the unit's processes go with it.
+KillSignal=SIGTERM
+TimeoutStopSec=@STOP_TIMEOUT_S@
+Restart=on-failure
+RestartSec=@RESTART_DELAY_S@
+
+[Install]
+@PROFILES@WantedBy=@BENCH_TARGET@ @FIELD_TARGET@
+@NO_PROFILES@WantedBy=multi-user.target

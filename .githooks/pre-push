@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Nothing leaves the machine without a green CI. Without a Pi of your own
+# (no deploy/deploy.local.yaml naming it) the Pi gate cannot run: the rest
+# must pass, and the result is INCOMPLETE (exit 3), which is accepted here.
+root="$(git rev-parse --show-toplevel)"
+if [ -f "$root/deploy/deploy.local.yaml" ]; then
+    exec "$root/ci/run.sh"
+fi
+"$root/ci/run.sh" --no-pi
+status=$?
+[ "$status" -eq 0 ] || [ "$status" -eq 3 ]

@@ -1,0 +1,36 @@
+# Build output and CI reports
+/build/
+
+# Secrets and local settings: never committed
+*.token
+/config/local/
+
+# Bus recordings: data is kept apart from the programs
+*.dump
+*.dump.zst
+*.dump.zst.sha256
+*.log
+*.log.zst
+
+# Editors
+.vscode/
+*.swp
+__pycache__/
+
+# Internal working notes (not published)
+/internal/
+CLAUDE.local.md
+
+# Hardware renders: generated files (full-size images go to release assets)
+/hardware/renders/src/stl_*/
+/hardware/renders/*.png
+/hardware/renders/*_anchors.json
+
+# Local settings over the committed ones (tools/cfg.py): your own Pi, extra scenarios
+*.local.yaml
+
+# Claude Code settings of the author (not part of the project)
+/.claude/
+
+# The example recording of the emulator (synthetic bench traffic) is part of the repository
+!/examples/*.dump.zst

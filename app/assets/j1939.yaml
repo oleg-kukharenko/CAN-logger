@@ -1,0 +1,86 @@
+# J1939 decoding database: the PGNs and SPNs OCULUS names and decodes; the logger counts
+# frames of these PGNs as "recognized". The application keeps a copy (app/assets/j1939.yaml,
+# checked equal by CI gate 60-config).
+# Public definitions of SAE J1939-71 / FMS (not taken from any vehicle recording).
+# Bytes are numbered from 1, as J1939 does. value = raw * scale + offset; raw at or above
+# the "not available" range of its length (0xFB.., J1939-71) is shown as n/a.
+# A PGN listed here makes a frame "recognized" in the statistics.
+---
+pgns:
+  - {pgn: 59392, name: ACK, title: Acknowledgment, spns: []}
+  - {pgn: 59904, name: RQST, title: Request,
+     spns: [{spn: 2540, name: Requested PGN, byte: 1, bytes: 3, scale: 1, offset: 0, unit: ""}]}
+  - {pgn: 60160, name: TP.DT, title: Transport protocol data, spns: []}
+  - {pgn: 60416, name: TP.CM, title: Transport protocol connection management, spns: []}
+  - pgn: 61444
+    name: EEC1
+    title: Electronic Engine Controller 1
+    spns:
+      - {spn: 512, name: Driver demand torque, byte: 2, bytes: 1, scale: 1, offset: -125, unit: "%"}
+      - {spn: 513, name: Actual engine torque, byte: 3, bytes: 1, scale: 1, offset: -125, unit: "%"}
+      - {spn: 190, name: Engine speed, byte: 4, bytes: 2, scale: 0.125, offset: 0, unit: rpm}
+  - pgn: 65132
+    name: TCO1
+    title: Tachograph
+    spns:
+      - {spn: 1624, name: Tachograph vehicle speed, byte: 7, bytes: 2, scale: 0.00390625, offset: 0, unit: km/h}
+  - pgn: 65217
+    name: VDHR
+    title: High resolution vehicle distance
+    spns:
+      - {spn: 917, name: Total vehicle distance (HR), byte: 1, bytes: 4, scale: 0.005, offset: 0, unit: km}
+      - {spn: 918, name: Trip distance (HR), byte: 5, bytes: 4, scale: 0.005, offset: 0, unit: km}
+  - {pgn: 65226, name: DM1, title: Active diagnostic trouble codes, spns: []}
+  - pgn: 65244
+    name: IO
+    title: Idle operation
+    spns:
+      - {spn: 236, name: Total idle fuel used, byte: 1, bytes: 4, scale: 0.5, offset: 0, unit: L}
+      - {spn: 235, name: Total idle hours, byte: 5, bytes: 4, scale: 0.05, offset: 0, unit: h}
+  - pgn: 65248
+    name: VD
+    title: Vehicle distance
+    spns:
+      - {spn: 244, name: Trip distance, byte: 1, bytes: 4, scale: 0.125, offset: 0, unit: km}
+      - {spn: 245, name: Total vehicle distance, byte: 5, bytes: 4, scale: 0.125, offset: 0, unit: km}
+  - pgn: 65253
+    name: HOURS
+    title: Engine hours, revolutions
+    spns:
+      - {spn: 247, name: Engine total hours, byte: 1, bytes: 4, scale: 0.05, offset: 0, unit: h}
+      - {spn: 249, name: Engine total revolutions, byte: 5, bytes: 4, scale: 1000, offset: 0, unit: r}
+  - pgn: 65254
+    name: TD
+    title: Time / date
+    spns:
+      - {spn: 959, name: Seconds, byte: 1, bytes: 1, scale: 0.25, offset: 0, unit: s}
+      - {spn: 960, name: Minutes, byte: 2, bytes: 1, scale: 1, offset: 0, unit: min}
+      - {spn: 961, name: Hours, byte: 3, bytes: 1, scale: 1, offset: 0, unit: h}
+      - {spn: 963, name: Month, byte: 4, bytes: 1, scale: 1, offset: 0, unit: ""}
+      - {spn: 962, name: Day, byte: 5, bytes: 1, scale: 0.25, offset: 0, unit: ""}
+      - {spn: 964, name: Year, byte: 6, bytes: 1, scale: 1, offset: 1985, unit: ""}
+  - pgn: 65257
+    name: LFC
+    title: Fuel consumption (liquid)
+    spns:
+      - {spn: 182, name: Trip fuel, byte: 1, bytes: 4, scale: 0.5, offset: 0, unit: L}
+      - {spn: 250, name: Total fuel used, byte: 5, bytes: 4, scale: 0.5, offset: 0, unit: L}
+  - {pgn: 65260, name: VI, title: Vehicle identification, spns: []}
+  - pgn: 65262
+    name: ET1
+    title: Engine temperature 1
+    spns:
+      - {spn: 110, name: Engine coolant temperature, byte: 1, bytes: 1, scale: 1, offset: -40, unit: °C}
+      - {spn: 174, name: Fuel temperature, byte: 2, bytes: 1, scale: 1, offset: -40, unit: °C}
+  - pgn: 65265
+    name: CCVS
+    title: Cruise control / vehicle speed
+    spns:
+      - {spn: 84, name: Wheel-based vehicle speed, byte: 2, bytes: 2, scale: 0.00390625, offset: 0, unit: km/h}
+  - pgn: 65266
+    name: LFE
+    title: Fuel economy (liquid)
+    spns:
+      - {spn: 183, name: Fuel rate, byte: 1, bytes: 2, scale: 0.05, offset: 0, unit: L/h}
+      - {spn: 184, name: Instantaneous fuel economy, byte: 3, bytes: 2, scale: 0.001953125, offset: 0, unit: km/L}
+      - {spn: 51, name: Throttle position, byte: 7, bytes: 1, scale: 0.4, offset: 0, unit: "%"}

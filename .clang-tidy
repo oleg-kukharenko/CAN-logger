@@ -1,0 +1,29 @@
+---
+# Our C++ only (ci/ci.yaml: sources.cpp); the libraries copied from an
+# earlier project (libs/cancore, libs/j1939req) and
+# third_party are built and tested, not linted.
+# cert-dcl37-c and cert-dcl51-cpp are aliases of bugprone-reserved-identifier,
+# which stays on: running one check three times only costs time.
+Checks: >
+  -*,
+  bugprone-*,
+  cert-*,
+  clang-analyzer-*,
+  concurrency-*,
+  cppcoreguidelines-*,
+  misc-*,
+  modernize-*,
+  performance-*,
+  portability-*,
+  readability-*,
+  -cert-dcl37-c,
+  -cert-dcl51-cpp,
+  -modernize-use-trailing-return-type,
+  -readability-identifier-length,
+  -bugprone-easily-swappable-parameters,
+  -misc-include-cleaner,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -readability-magic-numbers
+# C++ headers only (*.hpp): C headers shared with C code keep C idioms.
+HeaderFilterRegex: '.*/(logger|libs/config|emulator|tests)/.*\.hpp$'
+FormatStyle: file

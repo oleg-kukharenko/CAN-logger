@@ -1,0 +1,26 @@
+---
+# clang-tidy for test sources (*/tests/*): the rules of the project (.clang-tidy)
+# minus the checks that do not fit tests.
+#  - clang-analyzer: inside the assertion macros of doctest it reports leaks
+#    that doctest's own header marks as false positives, and takes minutes per
+#    file; memory errors in tests are caught under ASan/UBSan (40-sanitize).
+#  - doctest macros expand to do-while loops, branches and static objects.
+#  - a value checked by REQUIRE is safe to use, the check cannot see that.
+#  - test doubles and fixtures expose what they record as public members.
+#  - tests drive POSIX and SocketCAN interfaces directly (C structures with
+#    unions, variadic calls, raw descriptors).
+InheritParentConfig: true
+Checks: >
+  -clang-analyzer-*,
+  -cppcoreguidelines-avoid-do-while,
+  -readability-function-cognitive-complexity,
+  -cert-err58-cpp,
+  -bugprone-unchecked-optional-access,
+  -cppcoreguidelines-pro-type-union-access,
+  -cppcoreguidelines-pro-type-vararg,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-owning-memory,
+  -concurrency-mt-unsafe,
+  -misc-non-private-member-variables-in-classes

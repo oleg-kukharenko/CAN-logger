@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Quick gates before a commit; the full CI runs before a push.
+# Only two gates are asked for, so ci/run.sh reports INCOMPLETE (exit 3):
+# that is the intended outcome here. A failure (exit 1) stops the commit.
+"$(git rev-parse --show-toplevel)/ci/run.sh" format lint
+status=$?
+[ "$status" -eq 0 ] || [ "$status" -eq 3 ]
