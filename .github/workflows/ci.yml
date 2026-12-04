@@ -23,9 +23,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             cmake ninja-build g++ pkg-config clang-format clang-tidy cppcheck shellcheck yamllint python3-yaml \
-            libyaml-cpp-dev libzstd-dev libsocketcan-dev \
-            "linux-modules-extra-$(uname -r)"
-          sudo modprobe vcan
+            libyaml-cpp-dev libzstd-dev libsocketcan-dev
+          # Virtual CAN for the integration tests: the vcan and vxcan modules come with
+          # linux-modules-extra on most runner kernels; a kernel without them skips that gate.
+          sudo apt-get install -y --no-install-recommends "linux-modules-extra-$(uname -r)" || true
+          if sudo modprobe vcan && sudo modprobe vxcan; then
+            echo "VCAN=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::no vcan/vxcan modules on this runner kernel: integration tests skipped"
+          fi
 
       - name: Java for the Android build
         uses: actions/setup-java@v4
@@ -42,7 +48,11 @@ jobs:
       - name: CI without the Pi
         run: |
           rc=0
-          ci/run.sh --no-pi || rc=$?
+          if [ "${VCAN:-0}" = 1 ]; then
+            ci/run.sh --no-pi || rc=$?
+          else
+            ci/run.sh format lint build-test sanitize static config deploy app || rc=$?
+          fi
           cat build/ci/report.txt
           [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]
 
