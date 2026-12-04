@@ -1,6 +1,6 @@
 # CAN logger and bench generator for Raspberry Pi
 
-A two-bus CAN device on a Raspberry Pi Zero 2 W that works either as a J1939 / OBD-II data
+A two-bus CAN device on a Raspberry Pi Zero 2 W that works either as a J1939 data
 logger or as a bench traffic generator with an ECU simulator, controlled from an Android app.
 
 ![CI](https://github.com/oleg-kukharenko/canlog/actions/workflows/ci.yml/badge.svg)
@@ -21,8 +21,7 @@ logger or as a bench traffic generator with an ECU simulator, controlled from an
   and accepts a bitrate only after a run of plausible J1939 frames.
 - **Asks the vehicle for a few values** (engine hours, VIN, distance) with J1939 requests
   (PGN 59904 only), answers in one frame, BAM or RTS/CTS.
-- **Generates vehicle traffic on both buses** and answers requests like an engine ECU (J1939 and
-  OBD-II over ISO-TP), to test other CAN devices on a desk; the traffic is described in YAML.
+- **Generates vehicle traffic on both buses** and answers J1939 requests like an engine ECU, to test other CAN devices on a desk; the traffic is described in YAML.
 - **Replays its own recordings onto a bus** with the original timing, faster or slower, once or
   in a loop, with an interface mapping (bench only): a drive recorded once becomes repeatable
   test traffic for another device.
@@ -78,7 +77,7 @@ flowchart LR
   app. It is also the control plane: it brings the CAN ports up one after another and runs the
   generator programs of the selected mode. Details: [docs/architecture.md](docs/architecture.md).
 - **Emulator** (`emulator/`, C): `bus-gen` sends the vehicle message stream, `ecu-sim` answers
-  requests (J1939 and OBD-II) and acknowledges frames; both read the same YAML file.
+  J1939 requests and acknowledges frames; both read the same YAML file.
   [emulator/README.md](emulator/README.md).
 - **App** (`app/`, Flutter): talks to the HTTP API over the device's Wi-Fi.
   [app/README.md](app/README.md).
@@ -209,6 +208,8 @@ The renders come from the OpenSCAD model in [hardware/](hardware/README.md). The
   in the app and the logger, next to the built-in J1939 subset. The recording format and the
   decoder structure already allow it; today DBC files are used in external tools (cantools and
   similar) on the recorded files.
+- **OBD-II ECU simulator:** answers to OBD-II requests (11-bit IDs, ISO-TP) on the car bus,
+  so the generator can also stand in for a car.
 - **LTE variant:** the enclosure model has the place and the panel cut-out for an LTE Cat-1
   module; no software support yet.
 
@@ -231,8 +232,9 @@ simulator: [docs/tests/external-adapter.md](docs/tests/external-adapter.md).
 
 [docs/faq.md](docs/faq.md). The most common points:
 
-- **Which vehicles?** Any classic-CAN J1939 bus at 250 or 500 kbit/s, and OBD-II over CAN for
-  the second bus; nothing make-specific is decoded.
+- **Which vehicles?** Classic-CAN J1939 buses at 250 or 500 kbit/s (trucks, buses); nothing
+  make-specific is decoded. The bitrate detector accepts only J1939 frames: for an 11-bit bus
+  (OBD-II on cars) set the bitrate by hand (`POST /bitrate`, or in the app); not tested on cars.
 - **No frames recorded:** the bitrate was not found; check the wiring, the termination of the
   bus and the `bitrate` marker in the log.
 - **Ports do not come up:** check the overlays in `/boot/firmware/config.txt` and that the
@@ -248,7 +250,7 @@ issues and pull requests are not monitored. Questions about the code are not ans
 [docs/faq.md](docs/faq.md).
 
 Commercial inquiries (paid engineering work only):
-[Upwork](https://www.upwork.com/freelancers/~01b961457b9b5559b1) · <info@starflow.team>
+[Upwork](https://www.upwork.com/freelancers/~01b961457b9b5559b1)
 
 ## License
 

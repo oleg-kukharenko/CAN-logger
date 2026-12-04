@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | `canlog-recorder` | C++20 | Pi | recording, bitrate detection, J1939 requests, HTTP API, operating modes |
 | `bus-gen` | C | Pi | vehicle message stream for the generator modes |
-| `ecu-sim` | C | Pi | engine ECU simulator: answers J1939 and OBD-II requests, acknowledges frames |
+| `ecu-sim` | C | Pi | engine ECU simulator: answers J1939 requests, acknowledges frames |
 | OCULUS | Dart / Flutter | Android phone | operator app over the HTTP API |
 | `libs/config` | C++ | Pi, host | strict YAML settings reader shared by all programs |
 | `libs/j1939req` | C | Pi, host | J1939 request and transport protocol state machines, used by the logger |

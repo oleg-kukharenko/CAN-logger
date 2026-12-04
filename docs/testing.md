@@ -35,8 +35,7 @@ the same script without the Pi gate (`.github/workflows/ci.yml`).
   answers), clock keeping, recording on/off across restarts.
 - **Libraries in C:** bitrate plausibility rules, J1939 request, BAM and RTS/CTS reception, NACK,
   timeouts.
-- **Emulator:** settings, generated payloads, ISO-TP segmentation and flow control, OBD-II
-  answers.
+- **Emulator:** settings, generated payloads, the emulator's traffic and answers on a virtual bus.
 - **Integration (virtual CAN):** the emulator's traffic and ECU answers as the logger sees them;
   requests end to end; recording of two buses with different traffic and of a silent bus next to
   a busy one; generator mode run by the logger; replay across a `vxcan` pair; the HTTP API.

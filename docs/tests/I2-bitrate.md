@@ -5,7 +5,8 @@ Requirement: 250 and 500 kbit/s, 10 runs each; pass criterion: bitrate found cor
 - **Date:** 2026-12-02. **Bench:** Pi Zero 2 W in the bench set-up (generator on bus B, logger on bus A); buses A and B connected by a cable.
 - **Logger:** commit `9254343` (`hat0`, listen-only, Auto: 250 -> 500), settings: `config/canlog.yaml`.
 - **Generator:** `hat1` (`bus-gen`) + `moda` (`ecu-sim`), at 250 kbit/s for runs 1–10 and at 500 kbit/s for runs 11–20.
-- **How:** `tests/bench/i2-bitrate.sh` restarts the logger 10 times at each bitrate. Columns:
+- **How:** a bench script (since removed: it started the logger by hand, before the logger became a
+  systemd service) restarted the logger 10 times at each bitrate. Columns:
   - "Time": from start to the bitrate being found;
   - "Frames before detection": frames in the new file before the `bitrate bps=` marker;
   - "Sent by recording port": increase of `tx_packets` on `hat0`.
