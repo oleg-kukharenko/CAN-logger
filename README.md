@@ -42,6 +42,9 @@ logger or as a bench traffic generator with an ECU simulator, controlled from an
 | Wrong-bitrate frames that look like J1939 | 5 of 3008 (right bitrate: 590 of 590) | bench, MCP2515 in listen-only mode |
 | Bench traffic recorded | about 200 frames/s, 10 % bus load at 250 kbit/s | app dashboard on the bench (observed, not a formal test) |
 | Requests answered on the bench | engine hours, VIN (RTS/CTS, 3 packets), distance | bench, ECU simulator |
+| Replay of a recording (2552 frames) | 2552 of 2552 in order; gap deviation median 0.65 ms, p95 1.4 ms | bench, [docs/tests/replay.md](docs/tests/replay.md) |
+| Mode switch through the API | every mode; ports up one after another, generators running | bench, [docs/tests/modes.md](docs/tests/modes.md) |
+| External CAN device driven by the generator | 197–199 frames/s received, 0 errors, requests answered | bench, [docs/tests/external-adapter.md](docs/tests/external-adapter.md) |
 | Automated tests | 199 C++ test cases, 15 C tests, 48 app tests | counted in the source tree |
 | Battery life | over 4 h measured on a worn pack; about 10 h estimated | prototype, 4S 18650 pack |
 
@@ -115,6 +118,18 @@ This is how the logger and its link to the outside are debugged on a desk: the p
 Wi-Fi, or any other client of the HTTP API (a computer, a server-side collector) receives real,
 known traffic. The same loop bench was used in an earlier project of the author to debug a BLE
 link to a phone.
+
+## App
+
+OCULUS, the Android app, on the bench (generator on bus B, logger on bus A): live status and
+traffic, requests answered by the ECU simulator, the live frame stream and a recording with J1939
+decoding, the self-test, the mode switch and replay.
+
+<img src="docs/screenshots/1-dashboard-health-traffic.png" alt="Dashboard: health, generators, traffic" width="200"> <img src="docs/screenshots/2-dashboard-control-requests.png" alt="Dashboard: recording control and requests" width="200"> <img src="docs/screenshots/3-files-live-stream.png" alt="Files and live stream" width="200"> <img src="docs/screenshots/4-drive-viewer-decoded.png" alt="Recording viewer with J1939 decoding" width="200">
+
+<img src="docs/screenshots/5-service-self-test.png" alt="Self-test" width="200"> <img src="docs/screenshots/6-mode-switch.png" alt="Mode switch" width="200"> <img src="docs/screenshots/7-replay.png" alt="Replay of a recording" width="200">
+
+The VIN is the emulator's fictional one.
 
 ## Repository layout
 
