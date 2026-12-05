@@ -243,6 +243,8 @@ telemetry for small fleets (ESP32-S3 logger and OBD-II/J1939 adapter, Flutter ap
 Its bus adapter is tested on a bench with this device as the CAN traffic generator and ECU
 simulator: [docs/tests/external-adapter.md](docs/tests/external-adapter.md).
 
+Project page with build logs: [hackaday.io](https://hackaday.io/project/207571-two-bus-can-logger-and-bench-generator).
+
 ## FAQ and troubleshooting
 
 [docs/faq.md](docs/faq.md). The most common points:
