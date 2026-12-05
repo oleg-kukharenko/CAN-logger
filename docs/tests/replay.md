@@ -39,3 +39,22 @@ the unit tests (`logger/tests/test_replay_source.cpp`) and the integration test 
 at speed 1 and 2).
 
 **Replay is a bench tool: never play a recording onto a vehicle bus.**
+
+## Re-run with the buses joined (2026-12-05)
+
+With the loop cable back, the replay on `hat1` also reaches the logger's recording port `hat0` on bus A,
+so the logger records its own replay. Same recording, same script, code of commit `ce77ce6`:
+
+| Check | Result |
+| --- | --- |
+| replay status | ended; 2552 sent, 0 failed, 0 skipped |
+| captured on `moda`: same identifier and data, in order | 2552 of 2552 |
+| duration original / replay, s | 12.935 / 12.937 |
+| gap deviation median / p95 / max, ms | 0.698 / 1.503 / 7.889 |
+| recorded by the logger on `hat0` | 2541 of 2552 |
+
+The logger's file of that session: `replay_start` at 72.694 s, `bitrate bps=250000 interface=hat0` at
+72.745 s, `replay_end sent=2552 failed=0 skipped=0`. The mode switch had just brought `hat0` up, so it was
+still detecting the bitrate when the replay began: the first 11 frames went to detection (10 plausible
+frames in a row are needed), and frames before detection are not written, by design (see
+`docs/tests/I2-bitrate.md`). Every frame after detection was recorded.

@@ -51,10 +51,12 @@ for mode in "${modes[@]}"; do
     result="-"
     if [ "$(field 's["request_port"] is not None' <<<"$status")" = True ]; then
         id=$(api_call POST /request "{\"what\":\"$request\"}" | field 's.get("id", s.get("error"))')
-        sleep 2
-        result=$(api_call GET "/request/$id" |
-            field 'f"{s.get(\"result\")} {s.get(\"value\")} {s.get(\"unit\", \"\")}"' 2>/dev/null ||
-            echo "$id")
+        result=$id  # a refusal: the error code instead of an id
+        if [[ $id =~ ^[0-9]+$ ]]; then
+            sleep 2
+            result=$(api_call GET "/request/$id" |
+                field '" ".join(str(s.get(k, "")) for k in ("result", "value", "unit"))')
+        fi
     fi
     python3 tests/bench/status_row.py "$result" <<<"$status"
 done

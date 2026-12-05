@@ -60,4 +60,26 @@ requests could not be verified across buses here (see "Not verified").
   "two buses: one file, frames of both in time order, statistics per bus"), passed in CI.
 - Requests answered by the ECU simulator across the bus cable: last verified on the bench on 2026-11-29
   with the same request code (before the modes); the vcan integration tests (`test_requester_bus.cpp`)
-  passed in CI. To be repeated on the bench when the cable between the buses is back.
+  passed in CI. Repeated with the cable back: see the re-run below.
+
+## Re-run with the buses joined (2026-12-05)
+
+The loop cable between bus A and bus B was put back (one bus of four nodes, the external adapter
+removed) and `tests/bench/modes.sh` was run again on the code of commit `ce77ce6`:
+
+| Mode | State | Recording ports (bitrate, frames/s, state) | Generators | Request port | Request (hours) |
+| --- | --- | --- | --- | --- | --- |
+| logger-1 | detecting | hat0 0 0/s detecting | - | modb | no_bitrate |
+| logger-2 | detecting | hat0 0 0/s detecting, hat1 0 0/s detecting | - | modb | no_bitrate |
+| generator-2 | off | - | A: bus-gen@hat0 running (restarts 0) ecu-sim@modb running (restarts 0), B: bus-gen@hat1 running (restarts 0) ecu-sim@moda running (restarts 0) | - | - |
+| bench | recording | hat0 250000 199/s recording | B: bus-gen@hat1 running (restarts 0) ecu-sim@moda running (restarts 0) | modb | ok 18734.35 h |
+
+- `bench`: the generator on bus B reaches the logger on bus A through the cable: bitrate found,
+  199 frames/s recorded, and the engine-hours request on `modb` is answered by the ECU simulator
+  (18734.35 h). This closes the open point of the first run.
+- `logger-1`, `logger-2`: no generator runs in these modes, so the joined bus is silent; detection keeps
+  trying and requests are refused with `no_bitrate`, as designed.
+- The script's request column printed the request id instead of the answer in the first run (a quoting
+  error in `tests/bench/modes.sh`); fixed, the table above shows the answers.
+- Still not verified on the hardware: two electrically separate buses recorded at once (the bench has
+  one cable that joins them); covered by the vcan integration tests.
