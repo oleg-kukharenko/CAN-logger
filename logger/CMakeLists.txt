@@ -53,7 +53,7 @@ target_link_libraries(canlog-recorder PRIVATE canlog_logger)
 target_compile_options(canlog-recorder PRIVATE -Wpedantic -Wconversion -Wshadow)
 target_compile_definitions(canlog-recorder PRIVATE CANLOG_VERSION="${PROJECT_VERSION}")
 
-foreach(name log_format log_queue log_writer bitrate_detector sha256 log_files archive request_value http_server record_switch time_keeper frame_ring frame_merger replay_source generators device)
+foreach(name log_format log_queue log_writer bitrate_detector sha256 log_files archive request_value http_server record_switch time_keeper frame_ring frame_merger overrun_watch replay_source generators device)
   add_executable(test_${name} tests/test_${name}.cpp)
   target_link_libraries(test_${name} PRIVATE canlog_logger test_support)
   add_test(NAME ${name} COMMAND test_${name})

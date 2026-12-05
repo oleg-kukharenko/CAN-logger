@@ -73,6 +73,9 @@ public:
     [[nodiscard]] canlog::PortSetting setting() const override {
         return {.up = true, .mode = canlog::CanMode::Normal};
     }
+    [[nodiscard]] std::uint64_t rx_overruns() const override {
+        return 0;
+    }
 
 private:
     void check() const {

@@ -125,6 +125,7 @@ void Receiver::start_port(const std::string& mode) {
         lose_port("start_failed");
         return;
     }
+    overruns_.reset(link_->rx_overruns());
     if (!std::exchange(port_ok_, true)) {
         mark("port_restored interface=" + interface_);
         log_line("port " + interface_ + " up again, listen-only");
@@ -166,6 +167,16 @@ void Receiver::check_port(std::int64_t now_ns) {
     if (!reason.empty()) {
         lose_port(reason);
         start_port(mode_);
+        return;
+    }
+    report_controller_loss();
+}
+
+// The controller's own losses: the kernel counts them, no frame tells.
+void Receiver::report_controller_loss() {
+    const std::uint64_t lost = overruns_.grew(link_->rx_overruns());
+    if (lost != 0) {
+        mark("lost frames=" + std::to_string(lost) + " where=controller interface=" + interface_);
     }
 }
 

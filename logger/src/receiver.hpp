@@ -11,6 +11,8 @@
 //   bus_silent interface=can-a / bus_active interface=can-a
 //   port_lost interface=can-a reason=down / port_restored interface=can-a
 //   lost frames=N where=socket interface=can-a
+//   lost frames=N where=controller interface=can-a  (receive buffers of the
+//     controller full; checked with the port, every can.port_check_ms)
 #pragma once
 
 #include "bitrate_detector.hpp"
@@ -18,6 +20,7 @@
 #include "canlog/config.hpp"
 #include "frame_merger.hpp"
 #include "log_queue.hpp"
+#include "overrun_watch.hpp"
 #include "pgn_set.hpp"
 #include "record_switch.hpp"
 #include "sys/can_link.hpp"
@@ -97,6 +100,7 @@ private:
     [[nodiscard]] bool plausible(const CanRecord& frame) const;
     void announce_bitrate(std::int64_t now_ns);
     void report_socket_loss();
+    void report_controller_loss();
     void watch_bus(std::int64_t now_ns, bool traffic);
     void mark(const std::string& text);
     void count(std::int64_t now_ns, bool traffic);
@@ -122,6 +126,7 @@ private:
     bool silent_ = false;
     std::int64_t last_frame_ns_ = 0;
     std::uint64_t reported_dropped_ = 0;
+    OverrunWatch overruns_;
     std::uint32_t second_frames_ = 0;
     std::int64_t second_start_ns_ = 0;
     mutable std::mutex bus_mutex_;

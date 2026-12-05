@@ -103,6 +103,10 @@ public:
                                                                       : CanMode::Normal};
     }
 
+    [[nodiscard]] std::uint64_t rx_overruns() const override {
+        return canlog::rx_overruns(interface_);
+    }
+
 private:
     void set_tx_queue_len(std::uint32_t frames) const {
         const UniqueFd fd(::socket(AF_CAN, SOCK_RAW | SOCK_CLOEXEC, CAN_RAW));
@@ -146,6 +150,10 @@ public:
 
     [[nodiscard]] PortSetting setting() const override {
         return {.up = interface_up(interface_), .mode = CanMode::ListenOnly};
+    }
+
+    [[nodiscard]] std::uint64_t rx_overruns() const override {
+        return canlog::rx_overruns(interface_);
     }
 
 private:

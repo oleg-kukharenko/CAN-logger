@@ -59,8 +59,10 @@ flowchart LR
   writes a `.sha256` next to each, and removes the oldest compressed files when free space falls
   below `min_free_mb`; each removal is a marker in the log.
 - **Losses.** Frames dropped by the socket or by the bounded queue (`queue_frames`, a slow disk)
-  are written as `lost` markers. Overruns of the controller are counted in `GET /status`
-  (`rx_overruns`); error frames the driver delivers are recorded as frames.
+  are written as `lost` markers. Overruns of the controller (its two receive buffers full) are
+  counted by the kernel; the receiver checks that counter with the port, every `port_check_ms`,
+  and writes the growth as `lost frames=N where=controller interface=PORT`; `GET /status` shows
+  the total (`rx_overruns`). Error frames the driver delivers are recorded as frames.
 
 ## Requests
 

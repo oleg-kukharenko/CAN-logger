@@ -213,8 +213,8 @@ The renders come from the OpenSCAD model in [hardware/](hardware/README.md). The
 - Classic CAN only (MCP2515): no CAN FD. Bitrates 250 and 500 kbit/s are tried by default.
 - The MCP2515 has only two receive buffers. Over 15 h of bench work (2.78 million frames, about
   200 frames/s, with builds on the Pi and mode switches) the recording controller counted 2246
-  overruns (0.08 %); when they happened is not known yet, the counter did not grow at a steady
-  200 frames/s. Overruns are shown in `GET /status` (`rx_overruns`) but not marked in the file.
+  overruns (0.08 %); the counter did not grow at a steady 200 frames/s. Since then every overrun
+  is a marker in the file (`lost frames=N where=controller`), so the conditions can be found.
 - The HTTP API uses a token over plain HTTP: for a trusted network only.
 - The LTE variant exists only in the enclosure model; the software does not use a modem.
 - The J1939 database in `config/j1939.yaml` is a small public subset; decoding of

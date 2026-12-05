@@ -65,6 +65,9 @@ public:
     // A virtual interface is listen-only when up: it acknowledges nothing.
     // Throws CanLinkError when the interface cannot be read (it is gone).
     [[nodiscard]] virtual PortSetting setting() const = 0;
+    // Frames the controller lost because its receive buffers were full, since
+    // the interface was made (statistics/rx_over_errors); 0 when not counted.
+    [[nodiscard]] virtual std::uint64_t rx_overruns() const = 0;
 };
 
 // Frames the controller lost because its receive buffers were full

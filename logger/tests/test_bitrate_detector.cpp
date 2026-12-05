@@ -34,6 +34,9 @@ public:
     [[nodiscard]] canlog::PortSetting setting() const override {
         return {.up = !started.empty(), .mode = CanMode::ListenOnly};
     }
+    [[nodiscard]] std::uint64_t rx_overruns() const override {
+        return 0;
+    }
 
     std::vector<std::uint32_t> started;
     bool all_listen_only = true;
