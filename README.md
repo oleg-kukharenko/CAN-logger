@@ -3,7 +3,7 @@
 A two-bus CAN device on a Raspberry Pi Zero 2 W that works either as a J1939 data
 logger or as a bench traffic generator with an ECU simulator, controlled from an Android app.
 
-![CI](https://github.com/oleg-kukharenko/canlog/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/oleg-kukharenko/CAN-logger/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
 ![Render of the enclosure model](docs/img/hardware-hero.jpg)
@@ -155,8 +155,8 @@ The VIN is the emulator's fictional one.
 Build everything and run the unit tests in a clean container (about 5 minutes on a laptop):
 
 ```sh
-git clone https://github.com/oleg-kukharenko/canlog.git
-cd canlog
+git clone https://github.com/oleg-kukharenko/CAN-logger.git
+cd CAN-logger
 docker build -t canlog .
 docker run --rm canlog          # 100% tests passed
 ```
